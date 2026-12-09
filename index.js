@@ -1,8 +1,6 @@
 import 'dotenv/config'
 import linebot from 'linebot'
-import commandFarm from './commands/farm.js'
-import commandUbike from './commands/ubike.js'
-import commandWda from './commands/wda.js'
+import commandOutage from './commands/outage.js'
 
 const bot = linebot({
   channelId: process.env.CHANNEL_ID,
@@ -12,13 +10,9 @@ const bot = linebot({
 
 bot.on('message', (event) => {
   if (event.message.type === 'text') {
-    if (event.message.text.startsWith('查農場')) {
-      commandFarm(event)
-    } else if (event.message.text === 'wda') {
-      commandWda(event)
+    if (event.message.text.startsWith('停水')) {
+      commandOutage(event)
     }
-  } else if (event.message.type === 'location') {
-    commandUbike(event)
   }
 })
 
