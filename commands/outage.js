@@ -4,6 +4,40 @@ import axios from 'axios'
 const OUTAGE_API = 'https://webs.water.gov.taipei/apps/outage.asmx/outageOpenData'
 const MAX_ITEMS = 5
 
+// 每筆停水資訊轉成一張 Flex bubble，點整張卡片或按鈕都會開啟地圖
+const outageBubble = (value) => {
+  const bubble = {
+    type: 'bubble',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      spacing: 'sm',
+      contents: [
+        { type: 'text', text: value.SW_Area, weight: 'bold', wrap: true },
+        { type: 'text', text: `🗓 ${value.Date}`, size: 'sm', wrap: true },
+        { type: 'text', text: `🕒 ${value.Time}`, size: 'sm', wrap: true },
+      ],
+    },
+  }
+
+  if (value.MapUrl) {
+    bubble.action = { type: 'uri', uri: value.MapUrl }
+    bubble.footer = {
+      type: 'box',
+      layout: 'vertical',
+      contents: [
+        {
+          type: 'button',
+          style: 'link',
+          action: { type: 'uri', label: '在地圖上查看', uri: value.MapUrl },
+        },
+      ],
+    }
+  }
+
+  return bubble
+}
+
 export default async (event) => {
   try {
     const keyword = event.message.text.replace('停水', '').trim()
@@ -19,17 +53,20 @@ export default async (event) => {
       return
     }
 
-    const lines = outages.slice(0, MAX_ITEMS).map((value) => {
-      return `📍 ${value.SW_Area}\n🗓 ${value.Date}\n🕒 ${value.Time}`
+    const bubbles = outages.slice(0, MAX_ITEMS).map(outageBubble)
+
+    const result = await event.reply({
+      type: 'flex',
+      altText: `共 ${outages.length} 筆停水資訊`,
+      contents: {
+        type: 'carousel',
+        contents: bubbles,
+      },
     })
 
-    let text = `共 ${outages.length} 筆停水資訊，顯示前 ${Math.min(outages.length, MAX_ITEMS)} 筆：\n\n`
-    text += lines.join('\n\n')
-    if (outages.length > MAX_ITEMS) {
-      text += `\n\n還有 ${outages.length - MAX_ITEMS} 筆，請輸入更精確的地址關鍵字，例如「停水 中山」`
+    if (result.message) {
+      console.error(result)
     }
-
-    await event.reply(text)
   } catch (error) {
     console.error(error)
   }
